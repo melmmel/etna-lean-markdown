@@ -1,0 +1,39 @@
+--- a/CommonMark/Parser/Block.lean
++++ b/CommonMark/Parser/Block.lean
+@@ -821,9 +821,9 @@
+ -- frame per input character, which risks overflowing the stack on a large document.
+ def normalizeGo (acc : List Char) : List Char → List Char
+   | [] => acc.reverse
+-  | '\r' :: '\n' :: rest => normalizeGo ('\n' :: acc) rest
+-  | '\r' :: rest => normalizeGo ('\n' :: acc) rest
+-  | c :: rest => normalizeGo (c :: acc) rest
++  | '\r' :: '\n' :: rest => '\n' :: normalizeGo acc rest
++  | '\r' :: rest => '\n' :: normalizeGo acc rest
++  | c :: rest => c :: normalizeGo acc rest
+ 
+ def normalizeNewlines (s : String) : String :=
+   String.ofList (normalizeGo [] s.toList)
+--- a/CommonMark/Parser/Inline.lean
++++ b/CommonMark/Parser/Inline.lean
+@@ -866,7 +866,6 @@
+           | none =>
+             -- No opener for this bucket down to the old bottom, so nothing has changed; no
+             -- future closer in this bucket needs to search this far again.
+-            bottoms := bottoms.setIfInBounds bucket i
+             if !closerCanOpen then
+               arr := arr.setIfInBounds i (.text (String.ofList (List.replicate n c)))
+             i := i + 1
+@@ -930,13 +929,11 @@
+           arr := arr.setIfInBounds i (.text "]")
+         | none =>
+           arr := arr.setIfInBounds i (.text "]")
+-          bottom := i
+         i := i + 1
+       | some (.closeBracket isImage dest title rawTailText) =>
+         match ← findOpener with
+         | none =>
+           arr := arr.setIfInBounds i (.text ("]" ++ rawTailText))
+-          bottom := i
+           i := i + 1
+         | some j =>
+           let isActive := match arr[j]? with | some (.openBracket _ act) => act | _ => false

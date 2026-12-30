@@ -1,0 +1,11 @@
+--- a/CommonMark/Parser/Inline.lean
++++ b/CommonMark/Parser/Inline.lean
+@@ -121,7 +121,7 @@
+ def replacementChar : Char := Char.ofNat 0xFFFD
+ 
+ def codepointToStr (cp : Nat) : String :=
+-  if cp == 0 || cp > 0x10FFFF || (cp ≥ 0xD800 && cp ≤ 0xDFFF) then replacementChar.toString
++  if cp == 0 || cp > 0x10FFFF then replacementChar.toString
+   else (Char.ofNat cp).toString
+ 
+ def isHexDigit (c : Char) : Bool :=

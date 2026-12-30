@@ -1,0 +1,21 @@
+--- a/CommonMark/Parser/Inline.lean
++++ b/CommonMark/Parser/Inline.lean
+@@ -26,12 +26,15 @@
+ def collapseWhitespace (s : String) : String :=
+   String.intercalate " " ((s.splitOn " ").filter (· ≠ "") )
+ 
+-def foldLabel (s : String) : String := String.join (s.toList.map Unicode.getCaseFolding)
++def labelFoldChar (c : Char) : Char := Unicode.getLowerChar c
+ 
++def expandSharpS (s : String) : String :=
++  String.join (s.toList.map (fun c => if c.toNat == 0x1E9E then "ss" else c.toString))
++
+ def normalizeLabel (s : String) : String :=
+   let collapsed :=
+-    collapseWhitespace (String.ofList (s.toList.map (fun c => if c == '\t' || c == '\n' then ' ' else c)))
+-  foldLabel (collapsed.trimAscii.toString)
++    collapseWhitespace (String.ofList ((expandSharpS s).toList.map (fun c => if c == '\t' || c == '\n' then ' ' else c)))
++  String.ofList ((collapsed.trimAscii.toString).toList.map labelFoldChar)
+ 
+ def lookupLinkDef (defs : LinkDefs) (label : String) : Option (String × Option String) :=
+   let target := normalizeLabel label
