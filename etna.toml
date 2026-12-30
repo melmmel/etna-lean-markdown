@@ -1,0 +1,300 @@
+name = "markdown-lean"
+description = """
+ETNA workload for lean-markdown (paulbutcher/lean-markdown), a CommonMark and GitHub Flavored
+Markdown parser and HTML renderer in Lean 4. Each variant puts back one historical bug by applying
+a patch to a pinned base commit.
+"""
+language = "lean"
+crate = "CommonMark"
+strategies = ["basaltRandom", "basaltFuzz", "basaltFuzzCmp", "basaltHybridCmp"]
+base_commit = "f3cd1fe558aded50d5e6da27f861237a2103a1c5"
+
+mutations = [
+  "entity_flanking_decoded_de85faf_1",
+  "label_full_case_fold_f993ee7_1",
+  "large_input_performance_d02d857_1",
+  "surrogate_char_ref_93ab4c9_1",
+  "unicode_classes_ascii_only_8d70285_1",
+]
+
+# Baseline: no mutation active, i.e. the code at base_commit; every property should pass.
+[[tasks]]
+mutations = []
+tasks = [
+  { property = "InlineParagraph" },
+  { property = "InlineParagraphMath" },
+  { property = "LabelCaseFold2" },
+  { property = "BlankDocument" },
+  { property = "CodeLiteralLines" },
+  { property = "ListWellFormed" },
+  { property = "CodeSpanNoLineEnding" },
+  { property = "SoftBreakSpaces" },
+  { property = "ContentTrimmed" },
+  { property = "NoBreakAtBlockEnd" },
+  { property = "NoMathParseDocument" },
+  { property = "NoNulFromReference" },
+  { property = "ParseDocumentWithTotal" },
+  { property = "MathSpanNoLineEnding" },
+  { property = "FlankingPunctuationClass2" },
+]
+
+[[tasks]]
+mutations = ["entity_flanking_decoded_de85faf_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["de85faf16eb21881524258420d3ed984a501316d"]
+commit_subjects = ["Fix entity reference issue"]
+summary = """
+After an entity or numeric character reference, delimiter flanking was judged on the decoded
+character instead of the source `;`, so `&#65;_foo_` was not emphasized (the decoded `A` makes `_`
+look intraword). The patch re-creates the bug at base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Inline.lean", line = 657, symbol = "CommonMark.Parser.tokenizeF" },
+]
+patch = "patches/entity_flanking_decoded_de85faf_1.patch"
+
+[tasks.bug]
+short_name = "entity_flanking_decoded"
+invariant = "After an entity or numeric character reference, a delimiter run's flanking is judged on the source `;`, so `&#65;_foo_` gives `A` followed by emphasis (CommonMark 6.2; specification S7.4)."
+how_triggered = "Passing the decoded character instead of `;` to the flanking test makes `_` after `&#65;` look intraword: parseDocument \"&#65;_foo_\\n\" gives the text `A_foo_` instead of `A` and emphasized `foo`."
+
+[[tasks.tasks]]
+property = "InlineParagraph"
+witnesses = [
+  { input = "\"&#65;_foo_\\n\"", note = "`A_foo_` instead of `A` and emphasized `foo`" },
+]
+
+[[tasks.tasks]]
+property = "InlineParagraphMath"
+witnesses = [
+  { input = "({ math := true, gfmStrikethrough := false, gfmTables := false }, \"&#65;_foo_\\n\")", note = "the same, with the math option on" },
+]
+
+[[tasks]]
+mutations = ["label_full_case_fold_f993ee7_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["f993ee7dd8ef1607d65fc7d09af57eebf9154e2d"]
+commit_subjects = ["Utilise the new UnicodeBasic case folding support"]
+summary = """
+Link labels were normalized with Unicode simple lowercase mapping (plus a special case for
+U+1E9E) rather than full Unicode case folding, so a reference `[ß]` did not match the definition
+`[SS]: /url` (CommonMark 6.3 requires case-fold matching). The patch re-creates the bug at
+base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Inline.lean", line = 29, symbol = "CommonMark.Parser.foldLabel" },
+]
+patch = "patches/label_full_case_fold_f993ee7_1.patch"
+
+[tasks.bug]
+short_name = "label_full_case_fold"
+invariant = "Link labels match after full Unicode case folding (CommonMark 6.3; specification S5.7)."
+how_triggered = "With simple lowercase mapping, `ß` and `SS` fold differently: in \"[SS]: /url\\n\\n[ß]\\n\" the reference `[ß]` stays text instead of a link to /url."
+
+[[tasks.tasks]]
+property = "LabelCaseFold2"
+witnesses = [
+  { input = "\"[SS]: /url\\n\\n[ß]\\n\"", note = "`[ß]` stays text instead of a link to /url" },
+]
+
+[[tasks]]
+mutations = ["large_input_performance_d02d857_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["d02d857a3f46e042cf13dc2db5fd47be1d468c59"]
+commit_subjects = ["Fix a couple of performance issues"]
+summary = """
+normalizeGo (newline normalization of the whole input) was not tail-recursive, using one stack
+frame per input character, so a large document overflowed the stack and crashed; the fix also
+restored the openers_bottom optimizations in emphasis and bracket resolution (quadratic on many
+unmatched closers). The patch re-creates the bug at base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Block.lean", "CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Block.lean", line = 822, symbol = "CommonMark.Parser.normalizeGo" },
+  { file = "CommonMark/Parser/Inline.lean", line = 793, symbol = "CommonMark.Parser.resolveEmphasis" },
+  { file = "CommonMark/Parser/Inline.lean", line = 901, symbol = "CommonMark.Parser.resolveBrackets" },
+]
+patch = "patches/large_input_performance_d02d857_1.patch"
+
+[tasks.bug]
+short_name = "large_input_performance"
+invariant = "parseDocument returns a document for every input, however large (specification S4.1)."
+how_triggered = "A non-tail-recursive normalizeGo uses one stack frame per character: parseDocument of 30,000,000 line endings overflows the stack and the process aborts."
+
+[[tasks.tasks]]
+property = "BlankDocument"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "CodeLiteralLines"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "ListWellFormed"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "CodeSpanNoLineEnding"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "SoftBreakSpaces"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "ContentTrimmed"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "NoBreakAtBlockEnd"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "NoMathParseDocument"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "NoNulFromReference"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "String.ofList (List.replicate 30000000 '\\n')", note = "stack overflow instead of an empty document" },
+]
+
+[[tasks.tasks]]
+property = "ParseDocumentWithTotal"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "({ math := false, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\\n'))", note = "stack overflow" },
+]
+
+[[tasks.tasks]]
+property = "MathSpanNoLineEnding"
+inactive = true
+reason = "The bug shows only as a stack overflow on a very large input, which the runner reports as Aborted, never FoundBug; BasaltBench's trials found it in 0 of 5 on every strategy."
+witnesses = [
+  { input = "({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\\n'))", note = "stack overflow" },
+]
+
+[[tasks]]
+mutations = ["surrogate_char_ref_93ab4c9_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["93ab4c903b337a6f094d3e2efd9ce90c0515ae5a"]
+commit_subjects = ["Fix the replacement character known issue"]
+summary = """
+A numeric character reference to a surrogate code point (U+D800..U+DFFF), e.g. `&#xD800;`, was
+not replaced by U+FFFD as CommonMark 2.5 requires; Char.ofNat turned it into a NUL character
+instead. The patch re-creates the bug at base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Inline.lean", line = 123, symbol = "CommonMark.Parser.codepointToStr" },
+]
+patch = "patches/surrogate_char_ref_93ab4c9_1.patch"
+
+[tasks.bug]
+short_name = "surrogate_char_ref"
+invariant = "Invalid code points and U+0000 become U+FFFD, so no character reference puts U+0000 into the result (CommonMark 2.5; specification S7.2)."
+how_triggered = "Without the surrogate range check, Char.ofNat 0xD800 gives NUL: parseDocument \"&#xD800;\\n\" gives the text \"\\x00\" instead of U+FFFD."
+
+[[tasks.tasks]]
+property = "NoNulFromReference"
+witnesses = [
+  { input = "\"&#xD800;\\n\"", note = "NUL instead of U+FFFD" },
+]
+
+[[tasks]]
+mutations = ["unicode_classes_ascii_only_8d70285_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["8d702852e08af8a66f1a1d2a77d64cecb78239f4"]
+commit_subjects = ["Use UnicodeBasic library to address some known issues"]
+summary = """
+Unicode punctuation, Unicode whitespace and link-label case folding used small hand-written
+tables (ASCII plus a few Latin-1, currency and Greek ranges) instead of the Unicode categories:
+`foo*“bar”*` was wrongly emphasized, `*<EM SPACE>foo*` was wrongly emphasized, and `[д]` did not
+match the definition `[Д]: /url`. The patch re-creates the bug at base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Inline.lean", line = 29, symbol = "CommonMark.Parser.foldLabel" },
+  { file = "CommonMark/Parser/Inline.lean", line = 53, symbol = "CommonMark.Parser.isFlankingWhitespace" },
+  { file = "CommonMark/Parser/Inline.lean", line = 63, symbol = "CommonMark.Parser.isUnicodePunctOrSymbol" },
+]
+patch = "patches/unicode_classes_ascii_only_8d70285_1.patch"
+
+[tasks.bug]
+short_name = "unicode_classes_ascii_only"
+invariant = "Emphasis flanking uses the Unicode punctuation and whitespace classes, and link labels match after Unicode case folding (CommonMark 2.1, 6.2, 6.3; specification S7.4, S5.7)."
+how_triggered = "With ASCII-only tables, `“` is not punctuation: parseDocument \"foo*“bar”*\\n\" emphasizes `“bar”` instead of leaving the asterisks as text; and `[д]` does not match `[Д]: /url`."
+
+[[tasks.tasks]]
+property = "FlankingPunctuationClass2"
+witnesses = [
+  { input = "\"foo*“bar”*\\n\"", note = "`“bar”` emphasized instead of literal asterisks" },
+]
+
+[[tasks.tasks]]
+property = "LabelCaseFold2"
+witnesses = [
+  { input = "\"[Д]: /url\\n\\n[д]\\n\"", note = "`[д]` stays text instead of a link to /url" },
+]

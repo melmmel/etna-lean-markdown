@@ -1,0 +1,44 @@
+{
+  "setup_steps": [
+    {
+      "Command": {
+        "command": "lake",
+        "args": ["--version"]
+      }
+    }
+  ],
+  "build_steps": [
+    {
+      "Command": {
+        "command": "lake",
+        "args": ["build", "etna_basalt"],
+        "run_at": "${workload_path}/basalt",
+        "env": { "MATHLIB_NO_CACHE_ON_UPDATE": "1" }
+      }
+    },
+    {
+      "Command": {
+        "command": ".lake/packages/basalt/fuzz-run/build.sh",
+        "args": [],
+        "run_at": "${workload_path}/basalt",
+        "env": {
+          "MATHLIB_NO_CACHE_ON_UPDATE": "1",
+          "FUZZ_PKG": ".",
+          "FUZZ_EXE": "basalt_fuzz",
+          "FUZZ_UNDER_TEST": ".."
+        }
+      }
+    }
+  ],
+  "capabilities": {
+    "solve": [
+      {
+        "Command": {
+          "command": "${workload_path}/basalt/.lake/build/bin/etna_basalt",
+          "args": ["Markdown", "active", "${property}", "${strategy}", "--seed", "${seed}"],
+          "run_at": "${workload_path}/basalt"
+        }
+      }
+    ]
+  }
+}
