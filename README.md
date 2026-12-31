@@ -74,10 +74,9 @@ and prints one JSON line.
 
 ## Changes to lean-markdown itself
 
-On top of `base_commit` `f3cd1fe`:
+`base_commit` is `4ddcd8a`, lean-markdown v0.10.2, whose toolchain (Lean v4.36.0) is the one
+Basalt needs. On top of it:
 
-- Lean v4.36.0 (`lean-toolchain`), for Basalt; the library and its test suite build and pass
-  without source or dependency changes.
 - `lakefile.lean` instruments `CommonMark` for coverage in a fuzz build only; an ordinary build is
   unchanged.
 - `.gitignore` ignores `.marauders/`, where marauders records the active patch.

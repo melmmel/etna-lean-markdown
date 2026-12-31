@@ -7,7 +7,7 @@ a patch to a pinned base commit.
 language = "lean"
 crate = "CommonMark"
 strategies = ["basaltRandom", "basaltFuzz", "basaltFuzzCmp", "basaltHybridCmp"]
-base_commit = "f3cd1fe558aded50d5e6da27f861237a2103a1c5"
+base_commit = "4ddcd8ae1537861206df505c6e5f63e533597205"
 
 mutations = [
   "entity_flanking_decoded_de85faf_1",
@@ -55,7 +55,7 @@ look intraword). The patch re-creates the bug at base_commit.
 kind = "patch"
 files = ["CommonMark/Parser/Inline.lean"]
 locations = [
-  { file = "CommonMark/Parser/Inline.lean", line = 657, symbol = "CommonMark.Parser.tokenizeF" },
+  { file = "CommonMark/Parser/Inline.lean", line = 660, symbol = "CommonMark.Parser.tokenizeF" },
 ]
 patch = "patches/entity_flanking_decoded_de85faf_1.patch"
 
@@ -128,8 +128,8 @@ kind = "patch"
 files = ["CommonMark/Parser/Block.lean", "CommonMark/Parser/Inline.lean"]
 locations = [
   { file = "CommonMark/Parser/Block.lean", line = 822, symbol = "CommonMark.Parser.normalizeGo" },
-  { file = "CommonMark/Parser/Inline.lean", line = 793, symbol = "CommonMark.Parser.resolveEmphasis" },
-  { file = "CommonMark/Parser/Inline.lean", line = 901, symbol = "CommonMark.Parser.resolveBrackets" },
+  { file = "CommonMark/Parser/Inline.lean", line = 796, symbol = "CommonMark.Parser.resolveEmphasis" },
+  { file = "CommonMark/Parser/Inline.lean", line = 904, symbol = "CommonMark.Parser.resolveBrackets" },
 ]
 patch = "patches/large_input_performance_d02d857_1.patch"
 

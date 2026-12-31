@@ -10,7 +10,7 @@ Total mutations: 5
 
 | # | Variant | Name | Location | Injection | Fix Commit |
 |---|---------|------|----------|-----------|------------|
-| 1 | `entity_flanking_decoded_de85faf_1` | `entity_flanking_decoded` | `CommonMark/Parser/Inline.lean:657` | `patch` | `de85faf16eb21881524258420d3ed984a501316d` |
+| 1 | `entity_flanking_decoded_de85faf_1` | `entity_flanking_decoded` | `CommonMark/Parser/Inline.lean:660` | `patch` | `de85faf16eb21881524258420d3ed984a501316d` |
 | 2 | `label_full_case_fold_f993ee7_1` | `label_full_case_fold` | `CommonMark/Parser/Inline.lean:29` | `patch` | `f993ee7dd8ef1607d65fc7d09af57eebf9154e2d` |
 | 3 | `large_input_performance_d02d857_1` | `large_input_performance` | `CommonMark/Parser/Block.lean:822` | `patch` | `d02d857a3f46e042cf13dc2db5fd47be1d468c59` |
 | 4 | `surrogate_char_ref_93ab4c9_1` | `surrogate_char_ref` | `CommonMark/Parser/Inline.lean:123` | `patch` | `93ab4c903b337a6f094d3e2efd9ce90c0515ae5a` |
@@ -67,7 +67,7 @@ Total mutations: 5
 ### 2. entity_flanking_decoded
 
 - **Variant**: `entity_flanking_decoded_de85faf_1`
-- **Location**: `CommonMark/Parser/Inline.lean:657` (inside `CommonMark.Parser.tokenizeF`)
+- **Location**: `CommonMark/Parser/Inline.lean:660` (inside `CommonMark.Parser.tokenizeF`)
 - **Property**: `InlineParagraph`, `InlineParagraphMath`
 - **Witness(es)**:
   - `"&#65;_foo_\n"` — `A_foo_` instead of `A` and emphasized `foo`
