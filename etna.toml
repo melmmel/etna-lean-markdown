@@ -15,6 +15,7 @@ mutations = [
   "large_input_performance_d02d857_1",
   "surrogate_char_ref_93ab4c9_1",
   "unicode_classes_ascii_only_8d70285_1",
+  "processing_instruction_self_close_a842618_1",
 ]
 
 # Baseline: no mutation active, i.e. the code at base_commit; every property should pass.
@@ -297,4 +298,39 @@ witnesses = [
 property = "LabelCaseFold2"
 witnesses = [
   { input = "\"[Д]: /url\\n\\n[д]\\n\"", note = "`[д]` stays text instead of a link to /url" },
+]
+
+[[tasks]]
+mutations = ["processing_instruction_self_close_a842618_1"]
+
+[tasks.source]
+repo = "https://github.com/paulbutcher/lean-markdown"
+commits = ["a842618c6ae612f5e8ec96f53da990c9a33bb2ab"]
+commit_subjects = ["Fix inline `<?>` being parsed as a processing instruction"]
+prs = []
+summary = """
+The search for an inline processing instruction's closer `?>` started at the opener's own `?`,
+so `<?>` was a complete processing instruction and a later `?>` closed one early (CommonMark 6.6
+requires `<?`, then a string not containing `?>`, then `?>`). Found by this workload's
+InlineParagraph on lean-markdown 0.9.1, reported as lean-markdown #19, and fixed in a842618
+(v0.10.2). The patch re-creates the bug at base_commit.
+"""
+
+[tasks.injection]
+kind = "patch"
+files = ["CommonMark/Parser/Inline.lean"]
+locations = [
+  { file = "CommonMark/Parser/Inline.lean", line = 369, symbol = "CommonMark.Parser.matchInlineHtml" },
+]
+patch = "patches/processing_instruction_self_close_a842618_1.patch"
+
+[tasks.bug]
+short_name = "processing_instruction_self_close"
+invariant = "A processing instruction is `<?`, a string not containing `?>`, then `?>` (CommonMark 6.6; specification S7.8)."
+how_triggered = "In \"a <?> b\", `<?>` is raw HTML instead of the text `&lt;?&gt;`."
+
+[[tasks.tasks]]
+property = "InlineParagraph"
+witnesses = [
+  { input = "\"a <?> b\"", note = "`<?>` is a raw HTML inline instead of text" },
 ]

@@ -4,7 +4,7 @@ ETNA workload for lean-markdown (paulbutcher/lean-markdown), a CommonMark and Gi
 Markdown parser and HTML renderer in Lean 4. Each variant puts back one historical bug by applying
 a patch to a pinned base commit.
 
-Total mutations: 5
+Total mutations: 6
 
 ## Bug Index
 
@@ -13,8 +13,9 @@ Total mutations: 5
 | 1 | `entity_flanking_decoded_de85faf_1` | `entity_flanking_decoded` | `CommonMark/Parser/Inline.lean:660` | `patch` | `de85faf16eb21881524258420d3ed984a501316d` |
 | 2 | `label_full_case_fold_f993ee7_1` | `label_full_case_fold` | `CommonMark/Parser/Inline.lean:29` | `patch` | `f993ee7dd8ef1607d65fc7d09af57eebf9154e2d` |
 | 3 | `large_input_performance_d02d857_1` | `large_input_performance` | `CommonMark/Parser/Block.lean:822` | `patch` | `d02d857a3f46e042cf13dc2db5fd47be1d468c59` |
-| 4 | `surrogate_char_ref_93ab4c9_1` | `surrogate_char_ref` | `CommonMark/Parser/Inline.lean:123` | `patch` | `93ab4c903b337a6f094d3e2efd9ce90c0515ae5a` |
-| 5 | `unicode_classes_ascii_only_8d70285_1` | `unicode_classes_ascii_only` | `CommonMark/Parser/Inline.lean:29` | `patch` | `8d702852e08af8a66f1a1d2a77d64cecb78239f4` |
+| 4 | `processing_instruction_self_close_a842618_1` | `processing_instruction_self_close` | `CommonMark/Parser/Inline.lean:369` | `patch` | `a842618c6ae612f5e8ec96f53da990c9a33bb2ab` |
+| 5 | `surrogate_char_ref_93ab4c9_1` | `surrogate_char_ref` | `CommonMark/Parser/Inline.lean:123` | `patch` | `93ab4c903b337a6f094d3e2efd9ce90c0515ae5a` |
+| 6 | `unicode_classes_ascii_only_8d70285_1` | `unicode_classes_ascii_only` | `CommonMark/Parser/Inline.lean:29` | `patch` | `8d702852e08af8a66f1a1d2a77d64cecb78239f4` |
 
 ## Property Mapping
 
@@ -34,6 +35,7 @@ Total mutations: 5
 | `large_input_performance_d02d857_1` | `NoNulFromReference` | `String.ofList (List.replicate 30000000 '\n')` |
 | `large_input_performance_d02d857_1` | `ParseDocumentWithTotal` | `({ math := false, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` |
 | `large_input_performance_d02d857_1` | `MathSpanNoLineEnding` | `({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` |
+| `processing_instruction_self_close_a842618_1` | `InlineParagraph` | `"a <?> b"` |
 | `surrogate_char_ref_93ab4c9_1` | `NoNulFromReference` | `"&#xD800;\n"` |
 | `unicode_classes_ascii_only_8d70285_1` | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
 | `unicode_classes_ascii_only_8d70285_1` | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
@@ -122,7 +124,24 @@ Total mutations: 5
 - **Invariant violated**: parseDocument returns a document for every input, however large (specification S4.1).
 - **How the mutation triggers**: A non-tail-recursive normalizeGo uses one stack frame per character: parseDocument of 30,000,000 line endings overflows the stack and the process aborts.
 
-### 5. surrogate_char_ref
+### 5. processing_instruction_self_close
+
+- **Variant**: `processing_instruction_self_close_a842618_1`
+- **Location**: `CommonMark/Parser/Inline.lean:369` (inside `CommonMark.Parser.matchInlineHtml`)
+- **Property**: `InlineParagraph`
+- **Witness(es)**:
+  - `"a <?> b"` — `<?>` is a raw HTML inline instead of text
+- **Source**: Fix inline `<?>` being parsed as a processing instruction
+  > The search for an inline processing instruction's closer `?>` started at the opener's own `?`,
+  > so `<?>` was a complete processing instruction and a later `?>` closed one early (CommonMark 6.6
+  > requires `<?`, then a string not containing `?>`, then `?>`). Found by this workload's
+  > InlineParagraph on lean-markdown 0.9.1, reported as lean-markdown #19, and fixed in a842618
+  > (v0.10.2). The patch re-creates the bug at base_commit.
+- **Fix commit**: `a842618c6ae612f5e8ec96f53da990c9a33bb2ab` — Fix inline `<?>` being parsed as a processing instruction
+- **Invariant violated**: A processing instruction is `<?`, a string not containing `?>`, then `?>` (CommonMark 6.6; specification S7.8).
+- **How the mutation triggers**: In "a <?> b", `<?>` is raw HTML instead of the text `&lt;?&gt;`.
+
+### 6. surrogate_char_ref
 
 - **Variant**: `surrogate_char_ref_93ab4c9_1`
 - **Location**: `CommonMark/Parser/Inline.lean:123` (inside `CommonMark.Parser.codepointToStr`)
@@ -137,7 +156,7 @@ Total mutations: 5
 - **Invariant violated**: Invalid code points and U+0000 become U+FFFD, so no character reference puts U+0000 into the result (CommonMark 2.5; specification S7.2).
 - **How the mutation triggers**: Without the surrogate range check, Char.ofNat 0xD800 gives NUL: parseDocument "&#xD800;\n" gives the text "\x00" instead of U+FFFD.
 
-### 6. unicode_classes_ascii_only
+### 7. unicode_classes_ascii_only
 
 - **Variant**: `unicode_classes_ascii_only_8d70285_1`
 - **Location**: `CommonMark/Parser/Inline.lean:29` (inside `CommonMark.Parser.foldLabel`)
