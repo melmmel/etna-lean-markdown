@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.2] - 2026-12-31
+
+* Fix inline `<?>` being parsed as a processing instruction
+
 ## [0.10.1] - 2026-11-24
 
 * lean-html-model v0.5.1

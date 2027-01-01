@@ -1,143 +1,82 @@
-# lean-markdown
+# markdown-lean: an Etna workload for lean-markdown
 
-A Markdown parser and HTML renderer for Lean 4. Supports both [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) and [GitHub Flavored Markdown (GFM)](https://github.com/github/cmark-gfm/).
+An [Etna](https://github.com/alpaylan/etna-cli) workload built from
+[lean-markdown](https://github.com/paulbutcher/lean-markdown), a CommonMark and GitHub Flavored
+Markdown parser and HTML renderer in Lean 4. Each variant puts back one historical lean-markdown
+bug by applying a patch to a pinned base commit, and is paired with the properties that detect it.
+All strategies are Basalt's: random testing and three kinds of coverage-guided fuzzing.
 
-See [A (somewhat) formally verified implementation of Markdown](https://paulbutcher.com/lean-markdown.html)
+lean-markdown's own README is kept as [README-lean-markdown.md](./README-lean-markdown.md).
+lean-markdown is licensed under Apache 2.0 ([LICENSE](./LICENSE)).
 
-## Guarantees
+## What is tested
 
-- **Conformant**: passes every test in the official CommonMark and cmark-gfm suites, and every test in md4c's suite for the optional LaTeX math extension.
-- **Total**: never panics or loops on any input, including adversarial input.
-- **Safe**: proved to never let an AST leaf's string content produce unescaped HTML markup, or break out of an attribute.
-- **Well-formed**: for input with no embedded raw HTML, output is proved well-formed: balanced tags, no stray `<`/`>`, and every attribute a quoted `name="value"` pair. Rendering is in the XHTML dialect, so that is well-formed XML.
+The functions under test are `CommonMark.parseDocument : String → Document` and
+`CommonMark.parseDocumentWith : Parser.Options → String → Document`
+(`CommonMark/Parser/Block.lean`).
 
-Both CommonMark and GFM pass raw HTML through verbatim by design. For untrusted input use `renderHtmlSafe`, whose output is proved well-formed for *every* input, adversarial ones included, with no side condition.
+| Variant | Fix commit | Bug | Properties |
+|---|---|---|---|
+| `entity_flanking_decoded_de85faf_1` | [`de85faf`](https://github.com/paulbutcher/lean-markdown/commit/de85faf16eb21881524258420d3ed984a501316d) | flanking after an entity judged by the decoded character | `InlineParagraph`, `InlineParagraphMath` |
+| `label_full_case_fold_f993ee7_1` | [`f993ee7`](https://github.com/paulbutcher/lean-markdown/commit/f993ee7dd8ef1607d65fc7d09af57eebf9154e2d) | link labels matched by lowercase mapping, not case folding | `LabelCaseFold2` |
+| `large_input_performance_d02d857_1` | [`d02d857`](https://github.com/paulbutcher/lean-markdown/commit/d02d857a3f46e042cf13dc2db5fd47be1d468c59) | stack overflow on a very large input (inactive) | 11 properties |
+| `surrogate_char_ref_93ab4c9_1` | [`93ab4c9`](https://github.com/paulbutcher/lean-markdown/commit/93ab4c903b337a6f094d3e2efd9ce90c0515ae5a) | a surrogate character reference gives NUL, not U+FFFD | `NoNulFromReference` |
+| `unicode_classes_ascii_only_8d70285_1` | [`8d70285`](https://github.com/paulbutcher/lean-markdown/commit/8d702852e08af8a66f1a1d2a77d64cecb78239f4) | ASCII-only punctuation, whitespace and case folding tables | `FlankingPunctuationClass2`, `LabelCaseFold2` |
 
-See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+`large_input_performance_d02d857_1` is marked inactive in `etna.toml`, so Etna does not run it: it
+shows only as a crash, which the runner reports as `Aborted`, never `FoundBug`.
+[BUGS.md](./BUGS.md) and [TASKS.md](./TASKS.md), generated from [etna.toml](./etna.toml), give the
+details and the witnesses.
 
-## Usage
+Strategies (Basalt's
+[`fuzz-run/README.md`](https://github.com/hgoldstein95/basalt/blob/main/fuzz-run/README.md)):
 
-```lean
-import CommonMark
+| Strategy | Basalt backend and flags |
+|---|---|
+| `basaltRandom` | `--backend=io-cov`: random testing, with coverage counted as the fuzzing backend counts it |
+| `basaltFuzz` | `--backend=fuzz`: coverage-guided fuzzing with libFuzzer |
+| `basaltFuzzCmp` | `--backend=fuzz --cmp`: fuzzing that plants values from the code's comparisons |
+| `basaltHybridCmp` | `--backend=fuzz --hybrid --cmp`: random and fuzzing rounds in turn, with `--cmp` |
 
-open CommonMark
+## Running with Etna
 
-def main : IO Unit := do
-  let doc := parseDocument "# Hello\n\nSome *emphasis* and a [link](https://example.com).\n"
-  IO.println (renderHtml doc)
+```sh
+etna experiment new my-experiment
+cd my-experiment
+etna workload add https://github.com/melmmel/etna-lean-markdown.git --ref etna
+etna experiment run --tests markdown-lean
+etna experiment compare
 ```
 
-renders:
+`etna workload add` writes `tests/markdown-lean.json`: the unmutated program and each active
+variant, with every property × strategy, at 10 trials each. Edit that file to change the trials or
+the tasks. Some variants take minutes to find, so the default `timeout` of 60 s per trial may need
+raising.
 
-```html
-<h1>Hello</h1>
-<p>Some <em>emphasis</em> and a <a href="https://example.com">link</a>.</p>
-```
+Requirements: [elan](https://github.com/leanprover/elan) (the Lean toolchain, v4.36.0, is
+installed from `lean-toolchain`), git, and a C compiler. Tested on Linux (x86_64).
 
-For GFM use `GFMarkdown` instead:
+## Layout
 
-```lean
-import GFMarkdown
+| Path | What it holds |
+|---|---|
+| `CommonMark/`, `GFMarkdown/`, … | lean-markdown, at `base_commit` |
+| `patches/` | one patch per variant; applied forward, it puts the bug back |
+| `basalt/` | a Lake package of its own, which requires lean-markdown (`..`), Basalt and etna-lean-lib |
+| `basalt/BasaltMarkdown/{InputTypes,InputConstraints,Gens,Props,Rescue}.lean` | the input types, domains, generators and properties |
+| `basalt/BasaltMarkdown/FuzzMain.lean` | `basalt_fuzz`: the properties, run by Basalt's backends |
+| `basalt/BasaltMarkdown/Main.lean` | `etna_basalt`: the runner Etna calls |
+| `etna.toml`, `steps.json`, `marauder.toml` | the workload's description, build and run steps, and marauders' Lean settings |
 
-open GFMarkdown
+Etna runs `etna_basalt Markdown active <property> <strategy> --seed N`. For each property, the
+runner starts `basalt_fuzz` with the strategy's backend and flags, reads its exit code and output,
+and prints one JSON line.
 
-def main : IO Unit := do
-  let doc := parseDocument "- [x] Done\n- [ ] ~~Not~~ Still to do\n"
-  IO.println (renderHtml doc)
-```
+## Changes to lean-markdown itself
 
-renders:
+`base_commit` is `4ddcd8a`, lean-markdown v0.10.2, whose toolchain (Lean v4.36.0) is the one
+Basalt needs. On top of it:
 
-```html
-<ul>
-<li><input type="checkbox" checked="" disabled="" /> Done</li>
-<li><input type="checkbox" disabled="" /> <del>Not</del> Still to do</li>
-</ul>
-```
-
-LaTeX math is an optional extension, off by default and independent of GFM, so all four combinations are available through `parseDocumentWith`:
-
-```lean
-open CommonMark
-
-#eval renderHtml (parseDocumentWith { math := true } "$x^2$ and $$e=mc^2$$\n")
--- <p><span class="math inline">\(x^2\)</span> and <span class="math display">\[e=mc^2\]</span></p>
-```
-
-It follows [md4c](https://github.com/mity/md4c)'s dialect; output is the pandoc-style `<span class="math inline">\(...\)</span>`. `GFMarkdown` has the same `parseDocumentWith`, with GFM's own extensions enabled.
-
-For untrusted input, use `renderHtmlSafe` instead of `renderHtml`:
-
-```lean
-open CommonMark
-
-#eval renderHtmlSafe (parseDocument "<script>alert(1)</script>\n\n[x](javascript:alert(1))\n")
--- <p></p>
--- <p><a href="">x</a></p>
-```
-
-To build a tree rather than a string, for a virtual DOM for instance, `htmlNodes` and `htmlNodesSafe` give the [lean-html-model](https://github.com/paulbutcher/lean-html-model) tree that `renderHtml` and `renderHtmlSafe` render, generic over the element payload through `HtmlModel.HtmlPayload`. `htmlNodesSafe`'s tree is proved to hold no verbatim markup.
-
-`Document.map`/`Document.fold` (`CommonMark.Ast`) cover whole-tree rewrites and traversals. For localized, cursor-style edits, use the zipper (`BlockZipper`/`InlineZipper` in `CommonMark.Zipper`) instead of walking `Document`/`Block`/`Inline` by hand:
-
-```lean
-open CommonMark
-
--- Bolds the first paragraph of a document, leaving everything else untouched.
-def boldFirstParagraph (doc : Document) : Document :=
-  match BlockZipper.ofDocument doc with
-  | some z =>
-    match z.focus with
-    | .paragraph content => (z.replace (.paragraph [.strong content])).toDocument
-    | _ => doc
-  | none => doc
-```
-
-## Installing
-
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "markdown"
-git = "https://github.com/paulbutcher/lean-markdown"
-```
-
-## Development
-
-```
-lake build   # build the library
-lake test    # run the example-suite conformance test and other tests
-```
-
-## Formal verification
-
-- `BlockZipper`/`InlineZipper` round-trip, navigation, and edit laws (`test/ZipperLaws.lean`): navigation steps invert one another, and `replace`/`insertLeft`/`insertRight` change the reconstructed document only at the focus.
-- Newline-normalization algebraic properties (`test/ParserLaws.lean`): output is always `\r`-free, and normalization is idempotent.
-- HTML well-formedness (`test/HtmlWellFormedness.lean`, `test/GfmHtmlWellFormedness.lean`): for a `Document` with no embedded raw HTML, `renderHtml` produces well-formed HTML (balanced tags, no stray `<`/`>`, every attribute a quoted pair).
-- `renderHtmlSafe` well-formedness (`test/RenderSafeWellFormedness.lean`, `test/GfmRenderSafeWellFormedness.lean`): the same conclusion for *every* `Document`, the hypothesis discharged by what `Document.sanitize` removes.
-- `Document.sanitize` safety (`test/SanitizeSafety.lean`, `test/GfmSanitizeSafety.lean`): its output never contains a `.htmlInline`/`.htmlBlock` leaf, and every `link`/`image` destination in it has an allowlisted URI scheme (or none, i.e. a relative reference).
-- `Document.sanitize` idempotence (`test/SanitizeIdempotence.lean`, `test/GfmSanitizeIdempotence.lean`): sanitizing twice is sanitizing once, so layered defensive calls cost nothing.
-- URI scheme allowlisting is case-insensitive (`test/UriSchemeLaws.lean`): a scheme not on the allowlist is rejected however it is capitalized, `javascript:` included.
-- Fuel laws for the `Block` traversals (`test/AstFuelLaws.lean`, `test/GfmAstFuelLaws.lean`): `Block.listCount` saturates `Block.mapF`/`Block.mapListF`, and sanitizing preserves it. These are what let the well-formedness and sanitize proofs, which pick their fuel independently, be composed.
-- `normalizeMathContent` preserves length (`test/MathProperties.lean`), which is what makes wrongly copying `normalizeCodeSpanContent`'s space-stripping fail to compile.
-
-## Conformance tests
-
-- `test/SpecGuards.lean`: every example in the official CommonMark spec.
-- `test/GfmGuards.lean`: GFM extension examples.
-- `test/GfmRegressionGuards.lean`: regression cases from cmark-gfm.
-- `test/MathGuards.lean`: md4c's own example suite for the LaTeX math extension.
-- `test/MathInteractionGuards.lean`: the flanking, run-length, and construct-interaction cases that suite doesn't reach, authored here with expected output captured from md4c itself.
-
-All five are generated from the suites under `test/vendor/`; see [test/vendor/README.md](test/vendor/README.md). `test/MathDivergenceGuards.lean` is hand-written instead: it pins the inputs where this library's math output deliberately differs from md4c's, so that "fixing" one fails there and forces [KNOWN_ISSUES.md](KNOWN_ISSUES.md) to be updated alongside.
-
-## Property-based testing
-
-- `test/GfmNonEmissionProperties.lean`: [Plausible](https://github.com/leanprover-community/plausible) fuzzing of two claims about parser fallback paths that aren't (yet) formally proven, that randomly generated tables and strikethrough-shaped input never lose text in the rendered output.
-- `test/MathProperties.lean`: three more fuzzed claims, whole-pipeline this time, about the LaTeX math extension: that math-shaped input keeps every `$` while the extension is off (what makes the opt-in real), that switching it on yields a math span carrying the LaTeX source through intact, and that no `$` survives once the delimiters have been consumed.
-- `test/SanitizeExamples.lean`: not fuzzed, but hand-picked examples of `Document.sanitize` neutralizing specific known-dangerous input end-to-end, a behavioral check on top of the proofs that legitimate content is not needlessly lost either.
-
-## License
-
-Apache License 2.0; see [LICENSE](LICENSE).
+- `lakefile.lean` instruments `CommonMark` for coverage in a fuzz build only; an ordinary build is
+  unchanged.
+- `.gitignore` ignores `.marauders/`, where marauders records the active patch.

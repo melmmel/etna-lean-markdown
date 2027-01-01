@@ -1,0 +1,46 @@
+--- a/CommonMark/Parser/Inline.lean
++++ b/CommonMark/Parser/Inline.lean
+@@ -26,12 +26,19 @@
+ def collapseWhitespace (s : String) : String :=
+   String.intercalate " " ((s.splitOn " ").filter (· ≠ "") )
+ 
+-def foldLabel (s : String) : String := String.join (s.toList.map Unicode.getCaseFolding)
++def labelFoldChar (c : Char) : Char :=
++  let n := c.toNat
++  if n ≥ 0xC0 && n ≤ 0xDE && n ≠ 0xD7 then Char.ofNat (n + 0x20)
++  else if n ≥ 0x391 && n ≤ 0x3A9 && n ≠ 0x3A2 then Char.ofNat (n + 0x20)
++  else c.toLower
+ 
++def expandSharpS (s : String) : String :=
++  String.join (s.toList.map (fun c => if c.toNat == 0x1E9E then "ss" else c.toString))
++
+ def normalizeLabel (s : String) : String :=
+   let collapsed :=
+-    collapseWhitespace (String.ofList (s.toList.map (fun c => if c == '\t' || c == '\n' then ' ' else c)))
+-  foldLabel (collapsed.trimAscii.toString)
++    collapseWhitespace (String.ofList ((expandSharpS s).toList.map (fun c => if c == '\t' || c == '\n' then ' ' else c)))
++  String.ofList ((collapsed.trimAscii.toString).toList.map labelFoldChar)
+ 
+ def lookupLinkDef (defs : LinkDefs) (label : String) : Option (String × Option String) :=
+   let target := normalizeLabel label
+@@ -51,7 +58,7 @@
+ -- elsewhere intentionally uses the narrower `isUnicodeWhitespace` above (space/tab/line
+ -- ending only), since a non-breaking space there is just an ordinary destination character.
+ def isFlankingWhitespace (c : Char) : Bool :=
+-  isUnicodeWhitespace c || Unicode.GeneralCategory.isSpaceSeparator c
++  isUnicodeWhitespace c || c.toNat == 0xA0
+ 
+ def isWsOrNone (oc : Option Char) : Bool :=
+   match oc with
+@@ -61,7 +68,10 @@
+ -- The spec's "Unicode punctuation character" is any character in the Unicode P (punctuation)
+ -- or S (symbol) general category.
+ def isUnicodePunctOrSymbol (c : Char) : Bool :=
+-  c ∈ Unicode.GC.P ||| Unicode.GC.S
++  let n := c.toNat
++  isAsciiPunct c
++  || (n ≥ 0xA1 && n ≤ 0xBF && n ≠ 0xAA && n ≠ 0xB5 && n ≠ 0xBA)
++  || (n ≥ 0x20A0 && n ≤ 0x20CF)
+ 
+ def isPunctChar (oc : Option Char) : Bool :=
+   match oc with
