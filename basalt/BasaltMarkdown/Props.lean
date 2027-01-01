@@ -804,7 +804,8 @@ partial def scan (a : Array Char) (math : Bool) (i hi : Nat) (acc : Array Tok) :
     | some j =>
       let pv := prevC a i
       let nx := gc a (j+k)
-      if !pv.isAlphanum && !nx.isAlphanum then
+      -- md4c's flanking test (md4c.c, `$` marks): whitespace or punctuation outside each run
+      if (isWsC pv || isAsciiPunct pv) && (isWsC nx || isAsciiPunct nx) then
         let body := (a.extract (i+k) j).toList.map (fun d => if d == '\n' then ' ' else d)
         scan a math (j+k) hi (acc.push (.node (.math (k == 2) (String.mk body))))
       else scan a math (i+k) hi (acc.push (.txt (rep k '$')))
