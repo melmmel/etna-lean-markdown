@@ -20,6 +20,7 @@ The functions under test are `CommonMark.parseDocument : String → Document` an
 | `entity_flanking_decoded_de85faf_1` | [`de85faf`](https://github.com/paulbutcher/lean-markdown/commit/de85faf16eb21881524258420d3ed984a501316d) | flanking after an entity judged by the decoded character | `InlineParagraph`, `InlineParagraphMath` |
 | `label_full_case_fold_f993ee7_1` | [`f993ee7`](https://github.com/paulbutcher/lean-markdown/commit/f993ee7dd8ef1607d65fc7d09af57eebf9154e2d) | link labels matched by lowercase mapping, not case folding | `LabelCaseFold2` |
 | `large_input_performance_d02d857_1` | [`d02d857`](https://github.com/paulbutcher/lean-markdown/commit/d02d857a3f46e042cf13dc2db5fd47be1d468c59) | stack overflow on a very large input (inactive) | 11 properties |
+| `processing_instruction_self_close_a842618_1` | [`a842618`](https://github.com/paulbutcher/lean-markdown/commit/a842618c6ae612f5e8ec96f53da990c9a33bb2ab) | inline `<?>` parsed as a complete processing instruction | `InlineParagraph` |
 | `surrogate_char_ref_93ab4c9_1` | [`93ab4c9`](https://github.com/paulbutcher/lean-markdown/commit/93ab4c903b337a6f094d3e2efd9ce90c0515ae5a) | a surrogate character reference gives NUL, not U+FFFD | `NoNulFromReference` |
 | `unicode_classes_ascii_only_8d70285_1` | [`8d70285`](https://github.com/paulbutcher/lean-markdown/commit/8d702852e08af8a66f1a1d2a77d64cecb78239f4) | ASCII-only punctuation, whitespace and case folding tables | `FlankingPunctuationClass2`, `LabelCaseFold2` |
 
@@ -74,10 +75,9 @@ and prints one JSON line.
 
 ## Changes to lean-markdown itself
 
-On top of `base_commit` `f3cd1fe`:
+`base_commit` is `4ddcd8a`, lean-markdown v0.10.2, whose toolchain (Lean v4.36.0) is the one
+Basalt needs. On top of it:
 
-- Lean v4.36.0 (`lean-toolchain`), for Basalt; the library and its test suite build and pass
-  without source or dependency changes.
 - `lakefile.lean` instruments `CommonMark` for coverage in a fuzz build only; an ordinary build is
   unchanged.
 - `.gitignore` ignores `.marauders/`, where marauders records the active patch.

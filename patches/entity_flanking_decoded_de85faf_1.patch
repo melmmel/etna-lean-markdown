@@ -1,6 +1,6 @@
 --- a/CommonMark/Parser/Inline.lean
 +++ b/CommonMark/Parser/Inline.lean
-@@ -683,7 +683,7 @@
+@@ -686,7 +686,7 @@
        -- buffer) and md4c. Every form `parseEntityRef` accepts ends in `;`, so that is the
        -- character a following delimiter run sees. The two differ whenever an entity decodes to
        -- an alphanumeric: `&#65;_foo_` is emphasized, where the decoded `A` would suppress it.

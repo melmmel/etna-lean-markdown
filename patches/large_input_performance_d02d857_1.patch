@@ -15,7 +15,7 @@
    String.ofList (normalizeGo [] s.toList)
 --- a/CommonMark/Parser/Inline.lean
 +++ b/CommonMark/Parser/Inline.lean
-@@ -866,7 +866,6 @@
+@@ -869,7 +869,6 @@
            | none =>
              -- No opener for this bucket down to the old bottom, so nothing has changed; no
              -- future closer in this bucket needs to search this far again.
@@ -23,7 +23,7 @@
              if !closerCanOpen then
                arr := arr.setIfInBounds i (.text (String.ofList (List.replicate n c)))
              i := i + 1
-@@ -930,13 +929,11 @@
+@@ -933,13 +932,11 @@
            arr := arr.setIfInBounds i (.text "]")
          | none =>
            arr := arr.setIfInBounds i (.text "]")

@@ -1,6 +1,6 @@
 # markdown-lean — ETNA Tasks
 
-Total tasks: 68
+Total tasks: 72
 
 ## Task Index
 
@@ -62,18 +62,22 @@ Total tasks: 68
 | 054 | `large_input_performance_d02d857_1` | basaltFuzz | `MathSpanNoLineEnding` | `({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` |
 | 055 | `large_input_performance_d02d857_1` | basaltFuzzCmp | `MathSpanNoLineEnding` | `({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` |
 | 056 | `large_input_performance_d02d857_1` | basaltHybridCmp | `MathSpanNoLineEnding` | `({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` |
-| 057 | `surrogate_char_ref_93ab4c9_1` | basaltRandom | `NoNulFromReference` | `"&#xD800;\n"` |
-| 058 | `surrogate_char_ref_93ab4c9_1` | basaltFuzz | `NoNulFromReference` | `"&#xD800;\n"` |
-| 059 | `surrogate_char_ref_93ab4c9_1` | basaltFuzzCmp | `NoNulFromReference` | `"&#xD800;\n"` |
-| 060 | `surrogate_char_ref_93ab4c9_1` | basaltHybridCmp | `NoNulFromReference` | `"&#xD800;\n"` |
-| 061 | `unicode_classes_ascii_only_8d70285_1` | basaltRandom | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
-| 062 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzz | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
-| 063 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzzCmp | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
-| 064 | `unicode_classes_ascii_only_8d70285_1` | basaltHybridCmp | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
-| 065 | `unicode_classes_ascii_only_8d70285_1` | basaltRandom | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
-| 066 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzz | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
-| 067 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzzCmp | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
-| 068 | `unicode_classes_ascii_only_8d70285_1` | basaltHybridCmp | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
+| 057 | `processing_instruction_self_close_a842618_1` | basaltRandom | `InlineParagraph` | `"a <?> b"` |
+| 058 | `processing_instruction_self_close_a842618_1` | basaltFuzz | `InlineParagraph` | `"a <?> b"` |
+| 059 | `processing_instruction_self_close_a842618_1` | basaltFuzzCmp | `InlineParagraph` | `"a <?> b"` |
+| 060 | `processing_instruction_self_close_a842618_1` | basaltHybridCmp | `InlineParagraph` | `"a <?> b"` |
+| 061 | `surrogate_char_ref_93ab4c9_1` | basaltRandom | `NoNulFromReference` | `"&#xD800;\n"` |
+| 062 | `surrogate_char_ref_93ab4c9_1` | basaltFuzz | `NoNulFromReference` | `"&#xD800;\n"` |
+| 063 | `surrogate_char_ref_93ab4c9_1` | basaltFuzzCmp | `NoNulFromReference` | `"&#xD800;\n"` |
+| 064 | `surrogate_char_ref_93ab4c9_1` | basaltHybridCmp | `NoNulFromReference` | `"&#xD800;\n"` |
+| 065 | `unicode_classes_ascii_only_8d70285_1` | basaltRandom | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
+| 066 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzz | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
+| 067 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzzCmp | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
+| 068 | `unicode_classes_ascii_only_8d70285_1` | basaltHybridCmp | `FlankingPunctuationClass2` | `"foo*“bar”*\n"` |
+| 069 | `unicode_classes_ascii_only_8d70285_1` | basaltRandom | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
+| 070 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzz | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
+| 071 | `unicode_classes_ascii_only_8d70285_1` | basaltFuzzCmp | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
+| 072 | `unicode_classes_ascii_only_8d70285_1` | basaltHybridCmp | `LabelCaseFold2` | `"[Д]: /url\n\n[д]\n"` |
 
 ## Witness Catalog
 
@@ -83,6 +87,7 @@ Total tasks: 68
 - `String.ofList (List.replicate 30000000 '\n')` — stack overflow instead of an empty document
 - `({ math := false, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` — stack overflow
 - `({ math := true, gfmStrikethrough := false, gfmTables := false }, String.ofList (List.replicate 30000000 '\n'))` — stack overflow
+- `"a <?> b"` — `<?>` is a raw HTML inline instead of text
 - `"&#xD800;\n"` — NUL instead of U+FFFD
 - `"foo*“bar”*\n"` — `“bar”` emphasized instead of literal asterisks
 - `"[Д]: /url\n\n[д]\n"` — `[д]` stays text instead of a link to /url
